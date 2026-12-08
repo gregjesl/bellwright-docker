@@ -1,0 +1,18 @@
+services:
+  bellwright:
+    build: .
+    container_name: bellwright
+    ports:
+      - "7850:7850/udp"
+      - "27165:27165/udp"
+      - "27265:27265/udp"
+    volumes:
+      - bellwright:/data
+    restart: unless-stopped
+    environment:
+      - SERVER_NAME="MyServerName"
+      - MIST_SERVER_PASSWORD=MyPassword
+      - USER_DIR=/home/steam/data/servers/default
+      - PLATFORM_MODE=Crossplay
+volumes:
+  bellwright:
