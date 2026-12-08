@@ -1,6 +1,8 @@
 
 # Bellwright Dedicated Server (Docker + Wine)
 
+Unofficial Docker wrapper for Bellwright Dedicated Server
+
 A containerized Bellwright Dedicated Server running on Linux via Wine and Xvfb, supporting both Steam and Windows Xbox App (GDK) clients via Epic Online Services (EOS) Crossplay, with graceful shutdown handling over the Mist admin TCP socket.
 
 ## Features
