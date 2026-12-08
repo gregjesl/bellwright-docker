@@ -10,6 +10,7 @@ services:
       - bellwright:/data
     restart: unless-stopped
     environment:
+      - PULL_UPDATES=1 # Check for updates every time the server is started
       - SERVER_NAME="MyServerName"
       - MIST_SERVER_PASSWORD=MyPassword
       - USER_DIR=/home/steam/data/servers/default
