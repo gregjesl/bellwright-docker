@@ -44,3 +44,7 @@ docker compose up -d --build
 | MIST_ADMIN_PORT | 27900	| Localhost-only TCP port used by entryscript.sh for graceful shutdowns.
 | MIST_ADMIN_SECRET	| (auto-generated) | Random 32-byte hex secret generated at startup if not provided.
 | USER_DIR | /home/steam/data/servers/default	| Directory for saves, mods, and logs inside the container.
+
+## Disclaimer
+
+Bellwright and Donkey Crew are trademarks of their respective owners and that this repository is an unofficial community tool not affiliated with or endorsed by Donkey Crew or Valve.
