@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# ---------------------------------------------------------------- config ---
 : "${SERVER_NAME:=Bellwright Server}"
 : "${SAVE_FILE:=World}"
 : "${MAX_PLAYERS:=8}"
@@ -12,6 +13,52 @@ set -euo pipefail
 : "${MIST_ADMIN_PORT:=27900}"
 : "${USER_DIR:=/data/servers/default}"
 
+# Game installation
+INSTALL_DIR="${INSTALL_DIR:-/opt/bellwright}"
+STEAMCMD_BIN="${STEAMCMD_BIN:-/home/steam/steamcmd/steamcmd.sh}"
+STEAM_APP_ID="${STEAM_APP_ID:-4664430}"
+PULL_UPDATES="${PULL_UPDATES:-0}"        # 1/true/yes: run steamcmd app_update on every start
+VALIDATE_ON_UPDATE="${VALIDATE_ON_UPDATE:-0}"  # 1: also file-validate (slow)
+
+SERVER_EXE="${INSTALL_DIR}/Bellwright/Binaries/Win64/BellwrightServer-Win64-Shipping.exe"
+
+is_true() {
+  case "${1:-}" in 1|true|TRUE|True|yes|YES|Yes|on|ON|On) return 0 ;; *) return 1 ;; esac
+}
+
+game_installed() { [ -f "${SERVER_EXE}" ]; }
+
+run_steam_update() {
+  local args=(
+    "+@sSteamCmdForcePlatformType" windows
+    "+force_install_dir" "${INSTALL_DIR}"
+    "+login" anonymous
+    "+app_update" "${STEAM_APP_ID}"
+  )
+  if is_true "${VALIDATE_ON_UPDATE}"; then
+    args+=(validate)
+  fi
+  args+=("+quit")
+  echo "[entrypoint] SteamCMD: ${args[*]}"
+  "${STEAMCMD_BIN}" "${args[@]}"
+}
+
+# ------------------------------------------------- fetch/update the game ---
+if game_installed; then
+  if is_true "${PULL_UPDATES}"; then
+    echo "[entrypoint] PULL_UPDATES=1 - checking Steam for updates"
+    if ! run_steam_update; then
+      echo "[entrypoint] WARNING: Steam update failed; starting with existing files" >&2
+    fi
+  else
+    echo "[entrypoint] Using installed game (set PULL_UPDATES=1 to check Steam on every start)"
+  fi
+else
+  echo "[entrypoint] No game found in ${INSTALL_DIR} - downloading (first start, this takes a while)"
+  run_steam_update   # deliberately hard-fails: no game files -> no server
+fi
+
+# ------------------------------------------------------------ server env ---
 if [ -z "${MIST_ADMIN_SECRET:-}" ]; then
   MIST_ADMIN_SECRET="$(openssl rand -hex 32)"
 fi
@@ -20,7 +67,7 @@ echo "[entrypoint] MIST_ADMIN_SECRET=${MIST_ADMIN_SECRET} (admin on 127.0.0.1:${
 export WINEPREFIX=/opt/wineprefix
 export WINEDEBUG=-all
 export MIST_ADMIN_SECRET MIST_ADMIN_PORT
-[ -n "${MIST_SERVER_PASSWORD:-}" ] && export MIST_SERVER_PASSWORD
+if [ -n "${MIST_SERVER_PASSWORD:-}" ]; then export MIST_SERVER_PASSWORD; fi
 
 mkdir -p "${USER_DIR}/Mods" "${USER_DIR}/Saved/SaveGames" "${USER_DIR}/Saved/Logs"
 
@@ -28,7 +75,7 @@ win_path() { printf 'Z:%s' "$(printf '%s' "$1" | sed 's|/|\\|g')"; }
 USERDIR_WIN="$(win_path "${USER_DIR}")"
 MODSDIR_WIN="$(win_path "${USER_DIR}/Mods")"
 
-cd /opt/bellwright/Bellwright/Binaries/Win64
+cd "${INSTALL_DIR}/Bellwright/Binaries/Win64"
 TS="$(date -u +%Y.%m.%d-%H.%M.%S)"
 
 xvfb-run -a wine "./BellwrightServer-Win64-Shipping.exe" \
